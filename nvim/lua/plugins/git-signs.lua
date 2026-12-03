@@ -69,6 +69,12 @@ return {
           vim.keymap.set("n", "]]", require("gitsigns").next_hunk, { buffer = bufnr, desc = "Next git hunk" })
 
           vim.keymap.set("n", "[[", require("gitsigns").prev_hunk, { buffer = bufnr, desc = "Previous git hunk" })
+
+          -- Full commit message (and hunk diff) for the current line in a popup.
+          -- The inline blame annotation gets clipped at the window edge; this shows it all.
+          vim.keymap.set("n", "<leader>hb", function()
+            require("gitsigns").blame_line({ full = true })
+          end, { buffer = bufnr, desc = "Blame line (popup)" })
         end,
       })
     end,

@@ -27,8 +27,14 @@ return {
       window = {
         focusable = true,
         side = "right",
-        width = 10,
-        winblend = 15,
+        -- 1 column for the scroll symbols + 4 for the "4x2" dot encoding, so
+        -- the full line-length picture fits in 5 columns (was 10). Keep
+        -- show_integration_count off or the count column truncates the dots.
+        width = 5,
+        -- GUI-only pseudo-transparency (Neovide); terminal UIs ignore it.
+        winblend = 30,
+        -- No integration-count column inside a 5-column strip.
+        show_integration_count = false,
       },
     })
     map.open()
