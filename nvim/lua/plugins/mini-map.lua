@@ -27,13 +27,13 @@ return {
       window = {
         focusable = true,
         side = "right",
-        -- 1 column for the scroll symbols + 4 for the "4x2" dot encoding, so
-        -- the full line-length picture fits in 5 columns (was 10). Keep
-        -- show_integration_count off or the count column truncates the dots.
+        -- Width includes the 1-column scrollbar and, when shown, the 1-column
+        -- integration count, so 10 (the default) leaves 9 columns for the
+        -- "4x2" dot encoding.
         width = 10,
         -- GUI-only pseudo-transparency (Neovide); terminal UIs ignore it.
         winblend = 20,
-        -- No integration-count column inside a 5-column strip.
+        -- Off, so the count column doesn't take one of the encoding columns.
         show_integration_count = false,
       },
     })
