@@ -41,25 +41,29 @@ component name. Reading `.component` off any radar in the component is the depen
 
 ### 2. Fetch the data
 
-Strip the `<dataPolicy:radar>` block — it is appended after the JSON and is not valid JSON.
+Save the raw output. The builder's `readRadarJson` removes the `<dataSource:radar>` wrapper and
+its `<dataPolicy:radar>` notice, and throws on any shape it does not recognise.
 
 ```bash
 FIELDS="id,title,state,substate,priority,classification,component,assignee,originator,createdAt,keywords,description"
 
-# component mode:   SCOPE='-c "WPC Analytics | iReporter"'
-# --mine mode:      SCOPE='-a me'
+# An array, so the component name stays one argument in both zsh and bash. A quoted string
+# (SCOPE='-c "…"') does not: zsh passes it whole, bash splits it with the quotes left in.
+# component mode:   SCOPE=(-c "WPC Analytics | iReporter")
+# --mine mode:      SCOPE=(-a me)
 
-radar search $SCOPE --open-only --no-limit --fields-requested "$FIELDS" -o json 2>/dev/null \
-  | sed '/<dataPolicy:radar>/,/<\/dataPolicy:radar>/d' > /tmp/radars.json
+radar search "${SCOPE[@]}" --open-only --no-limit --fields-requested "$FIELDS" -o json 2>/dev/null > /tmp/radars.json
 
-# all-time total, for the lead tile's caption
-radar search $SCOPE --no-limit --ids-only -o json 2>/dev/null \
-  | sed '/<dataPolicy:radar>/,/<\/dataPolicy:radar>/d' \
-  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log((JSON.parse(s).data||[]).length))" \
-  > /tmp/alltime.txt
+# all-time IDs, counted for the lead tile's caption
+radar search "${SCOPE[@]}" --no-limit --ids-only -o json 2>/dev/null > /tmp/alltime.json
 ```
 
 `component` must be in `--fields-requested` explicitly — `--mine` groups by it.
+
+**Don't strip the wrapper with `sed`.** The notice's own text contains `</dataPolicy:radar>` inline,
+so a `/<dataPolicy:radar>/,/<\/dataPolicy:radar>/d` range ends on that line and leaves the tail of
+the notice and both wrapper lines in the file. The CLI also returns a bare array, not
+`{data: [...]}`, so the old `.data || []` read built a report with zero radars and no error.
 
 **Field gotchas, all learned the hard way:**
 

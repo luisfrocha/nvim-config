@@ -4,8 +4,8 @@
  *
  * Usage: node build-radar-report.mjs "<Component | Version>" [YYYY-MM-DD] [account-email]
  *
- * Reads:  /tmp/radars.json     radar search -o json, dataPolicy block stripped
- *         /tmp/alltime.txt     unfiltered count, for the "of N all-time" caption
+ * Reads:  /tmp/radars.json     radar search -o json, raw (readRadarJson unwraps it)
+ *         /tmp/alltime.json    radar search --ids-only -o json, raw, for the "of N all-time" caption
  *         ./report-base.css    ships beside this script (see SKILL.md for provenance)
  * Writes: ~/Downloads/<component-slug>-open-radars-<date>.html
  *
@@ -49,8 +49,28 @@ const ACCOUNT = process.argv[4] || '';
 // Filename slug, e.g. "WPC Analytics | iReporter" -> "wpc-analytics-ireporter"
 const SLUG = MINE ? 'my' : COMPONENT.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-const rows = JSON.parse(readFileSync('/tmp/radars.json', 'utf8')).data || [];
-const allTime = Number(readFileSync('/tmp/alltime.txt', 'utf8').trim()) || 0;
+// `radar ... -o json` wraps its JSON in a <dataSource:radar> block that opens with a
+// <dataPolicy:radar> notice; the notice's own text mentions both closing tags, so the JSON is taken
+// from after the last line that is exactly </dataPolicy:radar>. RADAR_GENAI=0 prints no wrapper.
+// The CLI returns a bare array; older versions returned {data: [...]}. Anything else throws, so a
+// format change fails loudly instead of building an empty report.
+function readRadarJson(path) {
+  const lines = readFileSync(path, 'utf8').trim().split('\n');
+  let body = lines;
+  if (lines[0].trim() === '<dataSource:radar>') {
+    const end = lines.lastIndexOf('</dataSource:radar>');
+    if (end < 0) throw new Error(`${path}: <dataSource:radar> is never closed`);
+    body = lines.slice(Math.max(lines.lastIndexOf('</dataPolicy:radar>'), 0) + 1, end);
+  }
+  let parsed;
+  try { parsed = JSON.parse(body.join('\n')); } catch (e) { throw new Error(`${path}: not JSON (${e.message})`); }
+  const list = Array.isArray(parsed) ? parsed : parsed && parsed.data;
+  if (!Array.isArray(list)) throw new Error(`${path}: expected a JSON array or {data: [...]}`);
+  return list;
+}
+
+const rows = readRadarJson('/tmp/radars.json');
+const allTime = readRadarJson('/tmp/alltime.json').length;
 // Ships beside this script, so the skill keeps working after /tmp is cleared.
 const css = readFileSync(new URL('./report-base.css', import.meta.url), 'utf8');
 
