@@ -130,5 +130,5 @@ When providing a commit message:
 ## Git Workflow
 
 - **Main branch**: `main`
-- **Current branch**: `lazyvim-update`
 - No pre-commit hooks — format manually with StyLua before committing
+- Branch deletions (local or remote) in this repo do not need to be logged to `~/.claude/deleted-refs.log` — an exception to the global "Log every deleted git ref" rule
